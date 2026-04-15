@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Atari Star Raiders - Remake</title>
+    <style>
+        body { background: #000; color: #0F0; font-family: 'Courier New', monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+        canvas { border: 4px solid #444; background: #000; image-rendering: pixelated; }
+        .hud { width: 400px; display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 14px; }
+        .controls { font-size: 10px; color: #888; margin-top: 10px; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="hud">
+        <span id="energy">ENERGY: 9999</span>
+        <span id="status">STATUS: CRUISE</span>
+    </div>
+    <canvas id="starship" width="400" height="300"></canvas>
+    <div class="controls">
+        SETAS: Pilotar | ESPAÇO: Fogo | M: Mapa | H: Warp | S: Escudo | T: Target | W/X: Velocidade
+    </div>
+
+<script>
+    const canvas = document.getElementById("starship");
+    const ctx = canvas.getContext("2d");
+
+    let ship = { 
+        energy: 9999, shield: false, targeting: false, 
+        mapMode: false, speed: 1, x: 0, y: 0 
+    };
+    let stars = Array.from({length: 50}, () => ({x: Math.random()*400, y: Math.random()*300, z: Math.random()*400}));
+    let enemy = { x: 200, y: 150, active: true, size: 30 };
+
+    window.addEventListener("keydown", (e) => {
+        const key = e.code;
+        // 1. Pilotagem
+        if(key === "ArrowLeft") ship.x += 10;
+        if(key === "ArrowRight") ship.x -= 10;
+        if(key === "ArrowUp") ship.y += 10;
+        if(key === "ArrowDown") ship.y -= 10;
+        // 3. Mapa
+        if(key === "KeyM") ship.mapMode = !ship.mapMode;
+        // 4. Warp
+        if(key === "KeyH") { ship.energy -= 500; flashEffect(); }
+        // 5. Escudo
+        if(key === "KeyS") ship.shield = !ship.shield;
+        // 6. Target
+        if(key === "KeyT") ship.targeting = !ship.targeting;
+        // 7. Velocidade
+        if(key === "KeyW") ship.speed = Math.min(ship.speed + 1, 5);
+        if(key === "KeyX") ship.speed = Math.max(ship.speed - 1, 0);
+    });
+
+    function flashEffect() {
+        ctx.fillStyle = "white";
+        ctx.fillRect(0,0,400,300);
+    }
+
+    function update() {
+        if(!ship.mapMode) {
+            ship.energy -= (ship.shield ? 2 : 0.5);
+            // Movimentação estelar baseada na velocidade
+            stars.forEach(s => {
+                s.z -= ship.speed;
+                if(s.z <= 0) s.z = 400;
+            });
+        }
+        
+        document.getElementById("energy").innerText = `ENERGY: ${Math.floor(ship.energy)}`;
+        document.getElementById("status").innerText = ship.mapMode ? "STATUS: MAP" : `SPEED: ${ship.speed}`;
+        
+        draw();
+        requestAnimationFrame(update);
+    }
+
+    function draw() {
+        ctx.fillStyle = "black";
+        ctx.fillRect(0, 0, 400, 300);
+
+        if(ship.mapMode) {
+            // Desenho simplificado do Mapa Galáctico
+            ctx.strokeStyle = "#0F0";
+            for(let i=0; i<8; i++) for(let j=0; j<6; j++) ctx.strokeRect(i*50, j*50, 50, 50);
+            ctx.fillStyle = "red";
+            ctx.fillText("ZYLONS DETECTED", 150, 150);
+        } else {
+            // Estrelas (Mecânica de profundidade 3D Atari-style)
+            ctx.fillStyle = "white";
+            stars.forEach(s => {
+                let sx = (s.x - 200) * (400/s.z) + 200 + ship.x;
+                let sy = (s.y - 150) * (400/s.z) + 150 + ship.y;
+                ctx.fillRect(sx, sy, 2, 2);
+            });
+
+            // Inimigo (Zylon Ship)
+            if(enemy.active) {
+                ctx.strokeStyle = ship.targeting ? "red" : "white";
+                ctx.strokeRect(180 + ship.x, 130 + ship.y, 40, 20); // Nave inimiga básica
+            }
+
+            // Mira (Crosshair)
+            ctx.strokeStyle = "#0F0";
+            ctx.beginPath();
+            ctx.moveTo(190, 150); ctx.lineTo(210, 150);
+            ctx.moveTo(200, 140); ctx.lineTo(200, 160);
+            ctx.stroke();
+
+            // Escudo
+            if(ship.shield) {
+                ctx.strokeStyle = "cyan";
+                ctx.strokeRect(10, 10, 380, 280);
+            }
+        }
+    }
+
+    update();
+</script>
+</body>
+</html>
